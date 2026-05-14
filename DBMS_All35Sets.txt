@@ -1,0 +1,1861 @@
+================================================================
+DBMS PRACTICAL - ALL 35 SETS
+SQL*Plus (Oracle) + MongoDB (mongosh on Ubuntu)
+SPPU SE 2024 Pattern
+================================================================
+
+
+================================================================
+SET 1 -- Person, Car, Accident (DDL & Constraints)
+================================================================
+
+-- CREATE TABLES
+CREATE TABLE Person (
+    driver_id NUMBER(6) PRIMARY KEY,
+    name VARCHAR2(50),
+    address VARCHAR2(100)
+);
+
+CREATE TABLE Car (
+    license VARCHAR2(20) PRIMARY KEY,
+    model VARCHAR2(50),
+    year NUMBER(4)
+);
+
+CREATE TABLE Accident (
+    report_no NUMBER(6) PRIMARY KEY,
+    date_acc DATE,
+    location VARCHAR2(100)
+);
+
+CREATE TABLE Owns (
+    driver_id NUMBER(6),
+    license VARCHAR2(20),
+    PRIMARY KEY (driver_id, license),
+    FOREIGN KEY (driver_id) REFERENCES Person(driver_id),
+    FOREIGN KEY (license) REFERENCES Car(license)
+);
+
+CREATE TABLE Participated (
+    driver_id NUMBER(6),
+    model VARCHAR2(50),
+    report_no NUMBER(6),
+    damage_amount NUMBER(10,2)
+);
+
+-- Q1: INSERT 5 RECORDS INTO EACH TABLE
+INSERT ALL
+    INTO Person VALUES (1,'Ajay','Pune')
+    INTO Person VALUES (2,'Rahul','Mumbai')
+    INTO Person VALUES (3,'Sneha','Nashik')
+    INTO Person VALUES (4,'Priya','Nagpur')
+    INTO Person VALUES (5,'Kiran','Aurangabad')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Car VALUES ('MH12AB1111','Swift',2019)
+    INTO Car VALUES ('MH14CD2222','Baleno',2020)
+    INTO Car VALUES ('MH15EF3333','Nexon',2021)
+    INTO Car VALUES ('MH16GH4444','Creta',2018)
+    INTO Car VALUES ('MH17IJ5555','Scorpio',2022)
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Accident VALUES (101,TO_DATE('10-JAN-2023','DD-MON-YYYY'),'Pune')
+    INTO Accident VALUES (102,TO_DATE('15-FEB-2023','DD-MON-YYYY'),'Mumbai')
+    INTO Accident VALUES (103,TO_DATE('20-MAR-2023','DD-MON-YYYY'),'Nashik')
+    INTO Accident VALUES (104,TO_DATE('25-APR-2023','DD-MON-YYYY'),'Nagpur')
+    INTO Accident VALUES (105,TO_DATE('30-MAY-2023','DD-MON-YYYY'),'Aurangabad')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Owns VALUES (1,'MH12AB1111')
+    INTO Owns VALUES (2,'MH14CD2222')
+    INTO Owns VALUES (3,'MH15EF3333')
+    INTO Owns VALUES (4,'MH16GH4444')
+    INTO Owns VALUES (5,'MH17IJ5555')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Participated VALUES (1,'Swift',101,5000)
+    INTO Participated VALUES (2,'Baleno',102,12000)
+    INTO Participated VALUES (3,'Nexon',103,8000)
+    INTO Participated VALUES (4,'Creta',104,15000)
+    INTO Participated VALUES (5,'Scorpio',105,20000)
+SELECT * FROM DUAL;
+
+COMMIT;
+
+-- Q2: DISPLAY SCHEMA
+DESC Person;
+DESC Car;
+DESC Accident;
+DESC Owns;
+DESC Participated;
+
+-- Q3: DISPLAY ALL RECORDS FROM PERSON
+SELECT * FROM Person;
+
+-- Q4: SET FOREIGN KEY FROM Participated.report_no TO Accident.report_no
+ALTER TABLE Participated
+    ADD CONSTRAINT fk_part_report
+    FOREIGN KEY (report_no) REFERENCES Accident(report_no);
+
+-- Q5: CHECK CONSTRAINT ON damage_amount (not negative)
+ALTER TABLE Participated
+    ADD CONSTRAINT chk_damage CHECK (damage_amount >= 0);
+
+-- Q6: MAKE name COLUMN NOT NULL
+ALTER TABLE Person
+    MODIFY name VARCHAR2(50) NOT NULL;
+
+-- Q7: RENAME Car TO Vehicle
+RENAME Car TO Vehicle;
+
+-- Q8: CREATE new_person FROM Person AND DROP IT
+CREATE TABLE new_person AS SELECT * FROM Person;
+DROP TABLE new_person;
+
+
+================================================================
+SET 2 -- Customer & Account (Joins & Subqueries)
+================================================================
+
+-- CREATE TABLES
+CREATE TABLE Customer (
+    C_Id NUMBER(5) PRIMARY KEY,
+    Cname VARCHAR2(30),
+    City VARCHAR2(30)
+);
+
+CREATE TABLE Account (
+    C_Id NUMBER(5),
+    Acc_Type VARCHAR2(20),
+    Amount NUMBER(10,2),
+    FOREIGN KEY (C_Id) REFERENCES Customer(C_Id)
+);
+
+-- INSERT RECORDS
+INSERT ALL
+    INTO Customer VALUES (1,'John','Nashik')
+    INTO Customer VALUES (2,'Seema','Aurangabad')
+    INTO Customer VALUES (3,'Amita','Nagar')
+    INTO Customer VALUES (4,'Rakesh','Pune')
+    INTO Customer VALUES (5,'Samata','Nashik')
+    INTO Customer VALUES (6,'Ankita','Chandwad')
+    INTO Customer VALUES (7,'Bhavika','Pune')
+    INTO Customer VALUES (8,'Deepa','Mumbai')
+    INTO Customer VALUES (9,'Nitin','Nagpur')
+    INTO Customer VALUES (10,'Pooja','Pune')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Account VALUES (1,'Current',5000)
+    INTO Account VALUES (2,'Saving',20000)
+    INTO Account VALUES (3,'Saving',70000)
+    INTO Account VALUES (4,'Saving',50000)
+    INTO Account VALUES (6,'Current',35000)
+    INTO Account VALUES (7,'Loan',30000)
+    INTO Account VALUES (8,'Saving',50000)
+    INTO Account VALUES (9,'Saving',90000)
+    INTO Account VALUES (10,'Loan',8000)
+    INTO Account VALUES (11,'Current',45000)
+SELECT * FROM DUAL;
+
+COMMIT;
+
+-- Q1: CNAME, ACC_TYPE, AMOUNT FOR SAVING ACCOUNTS
+SELECT c.Cname, a.Acc_Type, a.Amount
+FROM Customer c
+JOIN Account a ON c.C_Id = a.C_Id
+WHERE a.Acc_Type = 'Saving';
+
+-- Q2: NATURAL, LEFT, RIGHT JOIN
+SELECT * FROM Customer NATURAL JOIN Account;
+
+SELECT c.Cname, a.Acc_Type, a.Amount
+FROM Customer c
+LEFT JOIN Account a ON c.C_Id = a.C_Id;
+
+SELECT c.Cname, a.Acc_Type, a.Amount
+FROM Customer c
+RIGHT JOIN Account a ON c.C_Id = a.C_Id;
+
+-- Q3: CUSTOMERS IN SAME CITY AS POOJA
+SELECT * FROM Customer
+WHERE City = (SELECT City FROM Customer WHERE Cname = 'Pooja')
+AND Cname != 'Pooja';
+
+-- Q4: ACCOUNTS WITH AMOUNT LESS THAN AVERAGE
+SELECT * FROM Account
+WHERE Amount < (SELECT AVG(Amount) FROM Account);
+
+-- Q5: C_Id WITH MAXIMUM AMOUNT
+SELECT C_Id, Amount FROM Account
+WHERE Amount = (SELECT MAX(Amount) FROM Account);
+
+-- Q6: AMOUNT AND ACC_TYPE WHERE AMOUNT = MINIMUM OF THAT ACC_TYPE
+SELECT a.Amount, a.Acc_Type
+FROM Account a
+WHERE a.Amount = (
+    SELECT MIN(a2.Amount) FROM Account a2
+    WHERE a2.Acc_Type = a.Acc_Type
+);
+
+-- Q7: ACCOUNTS WITH AMOUNT HIGHER THAN ANY SAVING ACCOUNT
+SELECT * FROM Account
+WHERE Amount > ANY (
+    SELECT Amount FROM Account WHERE Acc_Type = 'Saving'
+);
+
+
+================================================================
+SET 3 -- Employee & Department (DML)
+================================================================
+
+-- CREATE TABLES
+CREATE TABLE Department (
+    dept_id NUMBER(5) PRIMARY KEY,
+    dept_name VARCHAR2(30) NOT NULL,
+    location VARCHAR2(30)
+);
+
+CREATE TABLE Employee (
+    emp_id NUMBER(5) PRIMARY KEY,
+    emp_name VARCHAR2(50) NOT NULL,
+    city VARCHAR2(30),
+    salary NUMBER(10,2) DEFAULT 30000,
+    department VARCHAR2(30)
+);
+
+-- Q1: DISPLAY SCHEMA
+DESC Department;
+DESC Employee;
+
+-- Q2: INSERT 10 RECORDS IN EACH TABLE
+INSERT ALL
+    INTO Department VALUES (1,'IT','Pune')
+    INTO Department VALUES (2,'HR','Mumbai')
+    INTO Department VALUES (3,'Finance','Nashik')
+    INTO Department VALUES (4,'Admin','Nagpur')
+    INTO Department VALUES (5,'Marketing','Aurangabad')
+    INTO Department VALUES (6,'Sales','Pune')
+    INTO Department VALUES (7,'Support','Mumbai')
+    INTO Department VALUES (8,'R&D','Pune')
+    INTO Department VALUES (9,'Legal','Mumbai')
+    INTO Department VALUES (10,'Operations','Nashik')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Employee VALUES (1,'Ajay','Pune',45000,'IT')
+    INTO Employee VALUES (2,'Seema','Mumbai',38000,'HR')
+    INTO Employee VALUES (3,'Rahul','Pune',52000,'IT')
+    INTO Employee VALUES (4,'Priya','Nashik',41000,'Finance')
+    INTO Employee VALUES (5,'Amit','Nagpur',30000,'Admin')
+    INTO Employee VALUES (6,'Pooja','Pune',60000,'IT')
+    INTO Employee VALUES (7,'Rekha','Mumbai',35000,'HR')
+    INTO Employee VALUES (8,'Sneha','Pune',48000,'IT')
+    INTO Employee VALUES (9,'Nitin','Nagpur',29000,'Admin')
+    INTO Employee VALUES (10,'Kiran','Pune',55000,'Sales')
+SELECT * FROM DUAL;
+
+COMMIT;
+
+-- Q3: INSERT NEW DEPARTMENT
+INSERT INTO Department VALUES (11,'QA','Pune');
+COMMIT;
+
+-- Q4: INSERT EMPLOYEE WITHOUT SALARY COLUMN
+INSERT INTO Employee (emp_id, emp_name, city, department)
+VALUES (11, 'TestEmp', 'Pune', 'QA');
+COMMIT;
+
+-- Q5: UPDATE SALARY BY 20%
+UPDATE Employee SET salary = salary * 1.20;
+COMMIT;
+
+-- Q6: EMPLOYEE NAME AND ANNUAL SALARY WHERE 2ND LETTER IS 'e'
+SELECT emp_name, salary * 12 AS annual_salary
+FROM Employee
+WHERE emp_name LIKE '_e%';
+
+-- Q7: UPDATE CITY TO PUNE FOR IT DEPARTMENT
+UPDATE Employee SET city = 'Pune' WHERE department = 'IT';
+COMMIT;
+
+
+================================================================
+SET 4 -- Employee & Department (More DML)
+================================================================
+
+-- NOTE: Use same tables created in SET 3
+
+-- Q1: DISPLAY SCHEMA
+DESC Department;
+DESC Employee;
+
+-- Q2: INSERT 10 RECORDS (Same as Set 3 Q2)
+-- (Already done in SET 3)
+
+-- Q3: UPDATE CITY TO PUNE FOR IT
+UPDATE Employee SET city = 'Pune' WHERE department = 'IT';
+COMMIT;
+
+-- Q4: DELETE EMPLOYEES WITH SALARY > 100000
+DELETE FROM Employee WHERE salary > 100000;
+COMMIT;
+
+-- Q5: EMPLOYEE NAME AND SALARY AFTER 5% TAX
+SELECT emp_name, salary AS gross_salary, ROUND(salary * 0.95, 2) AS net_salary
+FROM Employee;
+
+-- Q6: EMPLOYEES NOT IN MUMBAI AND NAME STARTS WITH 'a'
+SELECT * FROM Employee
+WHERE city != 'Mumbai' AND LOWER(emp_name) LIKE 'a%';
+
+-- Q7: IT DEPARTMENT EMPLOYEES WITH SALARY > 50000
+SELECT * FROM Employee
+WHERE department = 'IT' AND salary > 50000;
+
+
+================================================================
+SET 5 -- DCL (GRANT, REVOKE, ROLE)
+================================================================
+
+-- NOTE: Run as SYSDBA: sqlplus sys as sysdba
+
+-- Q1: CREATE USER
+CREATE USER SE_A_21 IDENTIFIED BY password123;
+GRANT CREATE SESSION TO SE_A_21;
+
+-- Q2: GRANT SELECT ON Employee
+GRANT SELECT ON Employee TO SE_A_21;
+
+-- Q3: GRANT INSERT AND UPDATE
+GRANT INSERT, UPDATE ON Employee TO SE_A_21;
+
+-- Q4: REVOKE UPDATE
+REVOKE UPDATE ON Employee FROM SE_A_21;
+
+-- Q5: CREATE ROLE
+CREATE ROLE manager_role;
+
+-- Q6: GRANT SELECT AND DELETE TO ROLE
+GRANT SELECT, DELETE ON Employee TO manager_role;
+
+-- Q7: GRANT ROLE TO user2 THEN REVOKE
+CREATE USER user2 IDENTIFIED BY pass456;
+GRANT CREATE SESSION TO user2;
+GRANT manager_role TO user2;
+REVOKE manager_role FROM user2;
+
+
+================================================================
+SET 6 -- EmpTest & TCL (Transactions)
+================================================================
+
+-- CREATE TABLES
+CREATE TABLE Departments (
+    DEPARTMENT_ID NUMBER(4) PRIMARY KEY,
+    DEPARTMENT_NAME VARCHAR2(30) NOT NULL,
+    MANAGER_ID NUMBER(6),
+    LOCATION_ID NUMBER(4)
+);
+
+CREATE TABLE Employees (
+    EMPLOYEE_ID NUMBER(6) PRIMARY KEY,
+    FIRST_NAME VARCHAR2(20),
+    LAST_NAME VARCHAR2(25) NOT NULL,
+    EMAIL VARCHAR2(25) NOT NULL UNIQUE,
+    PHONE_NUMBER VARCHAR2(20),
+    HIRE_DATE DATE NOT NULL,
+    JOB_ID VARCHAR2(10) NOT NULL,
+    SALARY NUMBER(8,2),
+    COMMISSION_PCT NUMBER(2,2),
+    MANAGER_ID NUMBER(6),
+    DEPARTMENT_ID NUMBER(4),
+    FOREIGN KEY (DEPARTMENT_ID) REFERENCES Departments(DEPARTMENT_ID)
+);
+
+INSERT ALL
+    INTO Departments VALUES (10,'Administration',200,1700)
+    INTO Departments VALUES (20,'Marketing',201,1800)
+    INTO Departments VALUES (30,'IT',103,1700)
+    INTO Departments VALUES (40,'HR',203,1900)
+SELECT * FROM DUAL;
+COMMIT;
+
+INSERT INTO Employees VALUES (100,'Steven','King','SKING','515.123.4567',TO_DATE('17-JUN-2003','DD-MON-YYYY'),'AD_PRES',24000,NULL,NULL,10);
+INSERT INTO Employees VALUES (101,'Neena','Kochhar','NKOCHHAR','515.123.4568',TO_DATE('21-SEP-2005','DD-MON-YYYY'),'AD_VP',17000,NULL,100,10);
+INSERT INTO Employees VALUES (102,'Vaishali','De Haan','LDEHAAN','515.123.4569',TO_DATE('13-JAN-2001','DD-MON-YYYY'),'AD_VP',17000,NULL,100,20);
+INSERT INTO Employees VALUES (103,'Alexander','Hunold','AHUNOLD','590.423.4567',TO_DATE('03-JAN-2006','DD-MON-YYYY'),'IT_PROG',9000,NULL,102,30);
+INSERT INTO Employees VALUES (104,'Bruce','Ernst','BERNST','590.423.4568',TO_DATE('21-MAY-2007','DD-MON-YYYY'),'IT_PROG',6000,NULL,103,30);
+COMMIT;
+
+-- Q1: CREATE EmpTest FROM Employees
+CREATE TABLE EmpTest AS SELECT * FROM Employees;
+
+-- Q2: ADD ROW WITH CURRENT USER AS FIRST_NAME
+INSERT INTO EmpTest (EMPLOYEE_ID, FIRST_NAME, LAST_NAME, EMAIL, HIRE_DATE, JOB_ID, SALARY, DEPARTMENT_ID)
+VALUES (200, USER, 'TestUser', 'TESTUSER', SYSDATE, 'IT_PROG', 5000, 30);
+
+-- Q3: UPDATE VAISHALI SALARY +15% AND COMMIT
+UPDATE EmpTest SET SALARY = ROUND(SALARY * 1.15, 2) WHERE FIRST_NAME = 'Vaishali';
+COMMIT;
+
+-- Q4: INCREASE SALARY 10% FOR EMPLOYEES IN LOCATION_ID 1700
+UPDATE EmpTest e
+SET e.SALARY = ROUND(e.SALARY * 1.10, 2)
+WHERE e.DEPARTMENT_ID IN (
+    SELECT d.DEPARTMENT_ID FROM Departments d WHERE d.LOCATION_ID = 1700
+);
+COMMIT;
+
+-- Q5: DELETE ALL COMMISSION_PCT DATA (SET TO NULL)
+UPDATE EmpTest SET COMMISSION_PCT = NULL;
+
+-- Q6: DELETE ALL DEPT 10 EMPLOYEES (DO NOT COMMIT)
+DELETE FROM EmpTest WHERE DEPARTMENT_ID = 10;
+
+-- Q7: ROLLBACK
+ROLLBACK;
+
+
+================================================================
+SET 7 -- Transactions & Savepoints
+================================================================
+
+-- NOTE: Use Employees and Departments tables from SET 6
+
+-- Q1: INSERT EMPLOYEE AND COMMIT
+INSERT INTO Employees (EMPLOYEE_ID, FIRST_NAME, LAST_NAME, EMAIL, HIRE_DATE, JOB_ID, SALARY, DEPARTMENT_ID)
+VALUES (201,'New','Employee','NEWEMP201',SYSDATE,'IT_PROG',7000,30);
+COMMIT;
+
+-- Q2: UPDATE SALARY AND ROLLBACK
+UPDATE Employees SET SALARY = 99999 WHERE EMPLOYEE_ID = 103;
+ROLLBACK;
+
+-- Q3: TRANSACTION WITH SAVEPOINT SP1
+UPDATE Employees SET SALARY = 10000 WHERE EMPLOYEE_ID = 103;
+SAVEPOINT SP1;
+UPDATE Employees SET SALARY = 15000 WHERE EMPLOYEE_ID = 104;
+ROLLBACK TO SAVEPOINT SP1;
+COMMIT;
+
+-- Q4: MULTIPLE SAVEPOINTS
+UPDATE Employees SET SALARY = SALARY + 500 WHERE EMPLOYEE_ID = 103;
+SAVEPOINT SP1;
+UPDATE Employees SET SALARY = SALARY + 500 WHERE EMPLOYEE_ID = 104;
+SAVEPOINT SP2;
+UPDATE Employees SET SALARY = SALARY + 500 WHERE EMPLOYEE_ID = 101;
+SAVEPOINT SP3;
+ROLLBACK TO SAVEPOINT SP3;
+COMMIT;
+
+-- Q5: DELETE EMPLOYEE AND COMMIT
+DELETE FROM Employees WHERE EMPLOYEE_ID = 201;
+COMMIT;
+
+
+================================================================
+SET 8 -- Aggregate Functions
+================================================================
+
+-- NOTE: Use Employees table from SET 6
+
+-- Q1: HIGHEST, LOWEST, SUM, AVERAGE SALARY
+SELECT
+    MAX(SALARY) AS "Highest Salary",
+    MIN(SALARY) AS "Lowest Salary",
+    SUM(SALARY) AS "Total Salary",
+    ROUND(AVG(SALARY),2) AS "Average Salary"
+FROM Employees;
+
+-- Q2: NUMBER OF PEOPLE WITH SAME JOB
+SELECT JOB_ID, COUNT(*) AS "Number of People"
+FROM Employees
+GROUP BY JOB_ID
+ORDER BY COUNT(*) DESC;
+
+-- Q3: NUMBER OF MANAGERS
+SELECT COUNT(DISTINCT MANAGER_ID) AS "Number of Managers"
+FROM Employees
+WHERE MANAGER_ID IS NOT NULL;
+
+-- Q4: DIFFERENCE BETWEEN HIGHEST AND LOWEST SALARY
+SELECT MAX(SALARY) - MIN(SALARY) AS "DIFFERENCE"
+FROM Employees;
+
+-- Q5: MANAGER NUMBER AND LOWEST PAID EMPLOYEE PER MANAGER
+SELECT MANAGER_ID, MIN(SALARY) AS "Lowest Salary in Group"
+FROM Employees
+WHERE MANAGER_ID IS NOT NULL
+GROUP BY MANAGER_ID
+ORDER BY MANAGER_ID;
+
+
+================================================================
+SET 9 -- GROUP BY & HAVING
+================================================================
+
+-- CREATE TABLE
+CREATE TABLE Employee (
+    emp_id NUMBER(5) PRIMARY KEY,
+    emp_name VARCHAR2(50) NOT NULL,
+    department VARCHAR2(30),
+    city VARCHAR2(30),
+    salary NUMBER(10,2)
+);
+
+INSERT ALL
+    INTO Employee VALUES (1,'Ajay','IT','Pune',45000)
+    INTO Employee VALUES (2,'Seema','HR','Mumbai',38000)
+    INTO Employee VALUES (3,'Rahul','IT','Pune',52000)
+    INTO Employee VALUES (4,'Priya','Finance','Nashik',41000)
+    INTO Employee VALUES (5,'Amit','Admin','Nagpur',30000)
+    INTO Employee VALUES (6,'Pooja','IT','Pune',60000)
+    INTO Employee VALUES (7,'Rakesh','HR','Mumbai',35000)
+    INTO Employee VALUES (8,'Sneha','IT','Pune',48000)
+    INTO Employee VALUES (9,'Nitin','Admin','Nagpur',29000)
+    INTO Employee VALUES (10,'Kiran','Sales','Pune',55000)
+    INTO Employee VALUES (11,'Deepa','Finance','Nashik',42000)
+    INTO Employee VALUES (12,'Bhavika','HR','Pune',39000)
+    INTO Employee VALUES (13,'Samata','Sales','Mumbai',51000)
+    INTO Employee VALUES (14,'Ankita','Admin','Nagpur',28000)
+    INTO Employee VALUES (15,'Riya','IT','Mumbai',47000)
+SELECT * FROM DUAL;
+COMMIT;
+
+-- Q1: DEPARTMENT-WISE TOTAL SALARY
+SELECT department, SUM(salary) AS total_salary
+FROM Employee
+GROUP BY department
+ORDER BY total_salary DESC;
+
+-- Q2: DEPARTMENT-WISE AVERAGE SALARY
+SELECT department, ROUND(AVG(salary),2) AS avg_salary
+FROM Employee
+GROUP BY department;
+
+-- Q3: CITY-WISE EMPLOYEE COUNT GREATER THAN 3
+SELECT city, COUNT(*) AS emp_count
+FROM Employee
+GROUP BY city
+HAVING COUNT(*) > 3;
+
+-- Q4: DEPARTMENT-WISE MAX SALARY ABOVE 60000
+SELECT department, MAX(salary) AS max_salary
+FROM Employee
+GROUP BY department
+HAVING MAX(salary) > 60000;
+
+-- Q5: DEPARTMENT AND CITY-WISE TOTAL SALARY
+SELECT department, city, SUM(salary) AS total_salary
+FROM Employee
+GROUP BY department, city
+ORDER BY department, city;
+
+-- Q6: DEPARTMENTS WITH MORE THAN 1 EMPLOYEE
+SELECT department, COUNT(*) AS emp_count
+FROM Employee
+GROUP BY department
+HAVING COUNT(*) > 1;
+
+-- Q7: CITY-WISE EMPLOYEE COUNT DESCENDING
+SELECT city, COUNT(*) AS emp_count
+FROM Employee
+GROUP BY city
+ORDER BY emp_count DESC;
+
+
+================================================================
+SET 10 -- Advanced HAVING
+================================================================
+
+-- NOTE: Use Employee table from SET 9
+
+-- Q1: DEPARTMENT TOTAL SALARY > 200000
+SELECT department, SUM(salary) AS total_salary
+FROM Employee
+GROUP BY department
+HAVING SUM(salary) > 200000;
+
+-- Q2: DEPARTMENT AVERAGE SALARY > 40000
+SELECT department, ROUND(AVG(salary),2) AS avg_salary
+FROM Employee
+GROUP BY department
+HAVING AVG(salary) > 40000;
+
+-- Q3: CITY-WISE NUMBER OF EMPLOYEES
+SELECT city, COUNT(*) AS num_employees
+FROM Employee
+GROUP BY city;
+
+-- Q4: DEPARTMENT-WISE MAXIMUM SALARY
+SELECT department, MAX(salary) AS max_salary
+FROM Employee
+GROUP BY department;
+
+-- Q5: CITY-WISE AVERAGE SALARY
+SELECT city, ROUND(AVG(salary),2) AS avg_salary
+FROM Employee
+GROUP BY city;
+
+-- Q6: DEPARTMENT COUNT WHERE COUNT > 3
+SELECT department, COUNT(*) AS emp_count
+FROM Employee
+GROUP BY department
+HAVING COUNT(*) > 3;
+
+-- Q7: CITY-WISE EMPLOYEE COUNT ASCENDING
+SELECT city, COUNT(*) AS emp_count
+FROM Employee
+GROUP BY city
+ORDER BY emp_count ASC;
+
+
+================================================================
+SET 11 -- Advanced DDL & Constraints
+================================================================
+
+-- Q1: CREATE dept1
+CREATE TABLE dept1 (
+    DEPTNO INTEGER PRIMARY KEY,
+    dname VARCHAR2(30) NOT NULL,
+    loc VARCHAR2(30) NOT NULL
+);
+
+-- Q2: ADD mgr COLUMN
+ALTER TABLE dept1 ADD mgr NUMBER;
+
+-- Q3: CREATE empl
+CREATE TABLE empl (
+    empno INTEGER,
+    ename VARCHAR2(20),
+    sal NUMBER(10,2),
+    deptno NUMBER
+);
+
+-- Q4: ADD CONSTRAINTS TO empl
+ALTER TABLE empl ADD CONSTRAINT pk_empno PRIMARY KEY (empno);
+ALTER TABLE empl MODIFY ename VARCHAR2(20) NOT NULL;
+ALTER TABLE empl ADD CONSTRAINT chk_sal CHECK (sal > 10000);
+
+INSERT ALL
+    INTO dept1 VALUES (10,'IT','Pune',NULL)
+    INTO dept1 VALUES (20,'HR','Mumbai',NULL)
+SELECT * FROM DUAL;
+COMMIT;
+
+ALTER TABLE empl ADD CONSTRAINT fk_deptno FOREIGN KEY (deptno) REFERENCES dept1(DEPTNO);
+
+-- Q5: CREATE dept11 AND emp11 FROM dept1 AND empl
+CREATE TABLE dept11 AS SELECT * FROM dept1;
+CREATE TABLE emp11 AS SELECT * FROM empl;
+
+-- Q6: ADD ADDRESS COLUMN
+ALTER TABLE empl ADD address VARCHAR2(30);
+
+-- Q7: RENAME sal TO salary
+ALTER TABLE empl RENAME COLUMN sal TO salary;
+
+-- Q8: DISPLAY CONSTRAINT NAMES
+SELECT c.constraint_name, c.constraint_type, col.column_name
+FROM user_constraints c
+JOIN user_cons_columns col ON c.constraint_name = col.constraint_name
+WHERE c.table_name = 'EMPL';
+
+
+================================================================
+SET 12 -- Joins (Basic)
+================================================================
+
+-- NOTE: Use Employees and Departments tables from SET 6
+
+-- Q1: NATURAL JOIN - EMPNO, ENAME, SAL, DNAME, LOC
+SELECT e.EMPLOYEE_ID AS EMPNO, e.FIRST_NAME AS ENAME, e.SALARY AS SAL,
+    d.DEPARTMENT_NAME AS DNAME, d.LOCATION_ID AS LOC
+FROM Employees e NATURAL JOIN Departments d;
+
+-- Q2: JOB, MGR, SAL, COMM, DNAME FOR JOB = IT_PROG
+SELECT e.JOB_ID AS JOB, e.MANAGER_ID AS MGR, e.SALARY AS SAL,
+    e.COMMISSION_PCT AS COMM, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE e.JOB_ID = 'IT_PROG';
+
+-- Q3: ENAME, JOB, DEPTNO, DNAME FOR EMPLOYEES IN LOCATION 1700
+SELECT e.FIRST_NAME AS ENAME, e.JOB_ID AS JOB,
+    e.DEPARTMENT_ID AS DEPTNO, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE d.LOCATION_ID = 1700;
+
+-- Q4: INCLUDE EMPLOYEES WITH NO MANAGER - LEFT OUTER JOIN
+SELECT e.EMPLOYEE_ID, e.FIRST_NAME, e.LAST_NAME,
+    e.MANAGER_ID, m.FIRST_NAME AS MANAGER_NAME
+FROM Employees e LEFT OUTER JOIN Employees m ON e.MANAGER_ID = m.EMPLOYEE_ID
+ORDER BY e.EMPLOYEE_ID;
+
+
+================================================================
+SET 13 -- All Join Types
+================================================================
+
+-- NOTE: Use Employees and Departments tables from SET 6
+
+-- Q1: ENAME, JOB, DNAME, SAL FOR ALL EMPLOYEES
+SELECT e.FIRST_NAME AS ENAME, e.JOB_ID AS JOB,
+    d.DEPARTMENT_NAME AS DNAME, e.SALARY AS SAL
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID;
+
+-- Q2: ENAME, SAL, MGR, DNAME WHERE SALARY > 10000
+SELECT e.FIRST_NAME AS ENAME, e.SALARY AS SAL,
+    e.MANAGER_ID AS MGR, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE e.SALARY > 10000;
+
+-- Q3: LEFT OUTER JOIN
+SELECT e.EMPLOYEE_ID AS EMPNO, e.FIRST_NAME AS ENAME, e.JOB_ID AS JOB,
+    e.DEPARTMENT_ID AS DEPTNO, d.DEPARTMENT_NAME AS DNAME, d.LOCATION_ID AS LOC
+FROM Employees e LEFT OUTER JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID;
+
+-- Q4: RIGHT OUTER JOIN
+SELECT e.FIRST_NAME AS ENAME, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e RIGHT OUTER JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID;
+
+-- Q5: FULL OUTER JOIN
+SELECT e.EMPLOYEE_ID AS EMPNO, d.DEPARTMENT_NAME AS DNAME, d.LOCATION_ID AS LOC
+FROM Employees e FULL OUTER JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID;
+
+
+================================================================
+SET 14 -- Joins + Subqueries
+================================================================
+
+-- NOTE: Use Employees and Departments tables from SET 6
+
+-- Q1: JOB, MGR, SAL, COMM, DNAME FOR IT_PROG
+SELECT e.JOB_ID AS JOB, e.MANAGER_ID AS MGR, e.SALARY AS SAL,
+    e.COMMISSION_PCT AS COMM, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE e.JOB_ID = 'IT_PROG';
+
+-- Q2: EMPLOYEES IN LOCATION 1700
+SELECT e.FIRST_NAME AS ENAME, e.JOB_ID AS JOB,
+    e.DEPARTMENT_ID AS DEPTNO, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE d.LOCATION_ID = 1700;
+
+-- Q3: ALL EMPLOYEES + DEPARTMENTS WITH NO EMPLOYEES
+SELECT e.FIRST_NAME AS ENAME, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e RIGHT OUTER JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID;
+
+-- Q4: DEPARTMENTS WITH NO EMPLOYEES
+SELECT e.FIRST_NAME AS ENAME, d.DEPARTMENT_NAME AS DNAME
+FROM Employees e RIGHT OUTER JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE e.EMPLOYEE_ID IS NULL;
+
+-- Q5: EMPNO, ENAME, LOC FOR IT DEPARTMENT
+SELECT e.EMPLOYEE_ID AS EMPNO, e.FIRST_NAME AS ENAME, d.LOCATION_ID AS LOC
+FROM Employees e JOIN Departments d ON e.DEPARTMENT_ID = d.DEPARTMENT_ID
+WHERE d.DEPARTMENT_NAME = 'IT';
+
+
+================================================================
+SET 15 -- PL/SQL: INSERT or UPDATE Employee
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE EMP (
+    EMPNO NUMBER(6) PRIMARY KEY,
+    ENAME VARCHAR2(50),
+    SAL NUMBER(10,2)
+);
+
+INSERT ALL
+    INTO EMP VALUES (101,'Ajay',45000)
+    INTO EMP VALUES (102,'Sneha',52000)
+    INTO EMP VALUES (103,'Rahul',38000)
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE sp_InsertOrUpdate (
+    p_empno IN NUMBER,
+    p_ename IN VARCHAR2,
+    p_sal   IN NUMBER
+)
+AS
+    v_count NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_count FROM EMP WHERE EMPNO = p_empno;
+    IF v_count = 0 THEN
+        INSERT INTO EMP (EMPNO, ENAME, SAL) VALUES (p_empno, p_ename, p_sal);
+        DBMS_OUTPUT.PUT_LINE('Inserted: EMPNO=' || p_empno);
+    ELSE
+        UPDATE EMP SET ENAME = p_ename, SAL = p_sal WHERE EMPNO = p_empno;
+        DBMS_OUTPUT.PUT_LINE('Updated: EMPNO=' || p_empno);
+    END IF;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+EXEC sp_InsertOrUpdate(104, 'Priya', 60000);
+EXEC sp_InsertOrUpdate(101, 'Ajay Patil', 50000);
+SELECT * FROM EMP;
+
+
+================================================================
+SET 16 -- PL/SQL: ODD/EVEN with Exception
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE OR REPLACE PROCEDURE sp_OddEven (p_num IN NUMBER)
+AS
+    ex_negative EXCEPTION;
+BEGIN
+    IF p_num < 0 THEN
+        RAISE ex_negative;
+    END IF;
+    IF MOD(p_num, 2) = 0 THEN
+        DBMS_OUTPUT.PUT_LINE(p_num || ' is EVEN.');
+    ELSE
+        DBMS_OUTPUT.PUT_LINE(p_num || ' is ODD.');
+    END IF;
+EXCEPTION
+    WHEN ex_negative THEN
+        DBMS_OUTPUT.PUT_LINE('Error: Negative number not allowed!');
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+END;
+/
+
+EXEC sp_OddEven(8);
+EXEC sp_OddEven(7);
+EXEC sp_OddEven(-3);
+
+
+================================================================
+SET 17 -- PL/SQL: Update Salary by DEPTNO
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE EMP (
+    EMPNO NUMBER(6) PRIMARY KEY,
+    ENAME VARCHAR2(50),
+    SAL NUMBER(10,2),
+    COMM NUMBER(10,2) DEFAULT 0,
+    DEPTNO NUMBER(4)
+);
+
+INSERT ALL
+    INTO EMP VALUES (101,'Ajay',45000,2000,10)
+    INTO EMP VALUES (102,'Sneha',52000,3000,20)
+    INTO EMP VALUES (103,'Rahul',38000,1500,30)
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE sp_UpdateSalary (p_empno IN NUMBER)
+AS
+    v_deptno NUMBER;
+    v_sal    NUMBER;
+    v_comm   NUMBER;
+BEGIN
+    SELECT DEPTNO, SAL, NVL(COMM,0) INTO v_deptno, v_sal, v_comm
+    FROM EMP WHERE EMPNO = p_empno;
+
+    IF v_deptno = 10 THEN
+        UPDATE EMP SET SAL = ROUND(SAL * 1.10, 2) WHERE EMPNO = p_empno;
+        DBMS_OUTPUT.PUT_LINE('DEPTNO 10: +10%');
+    ELSIF v_deptno = 20 THEN
+        UPDATE EMP SET SAL = ROUND(SAL * 1.15, 2) WHERE EMPNO = p_empno;
+        DBMS_OUTPUT.PUT_LINE('DEPTNO 20: +15%');
+    ELSE
+        UPDATE EMP SET SAL = SAL + v_comm WHERE EMPNO = p_empno;
+        DBMS_OUTPUT.PUT_LINE('Other DEPT: SAL + COMM');
+    END IF;
+    COMMIT;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('No employee found');
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+EXEC sp_UpdateSalary(101);
+EXEC sp_UpdateSalary(102);
+EXEC sp_UpdateSalary(103);
+SELECT * FROM EMP;
+
+
+================================================================
+SET 18 -- PL/SQL: Student Attendance
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE Stud (
+    Roll NUMBER(6) PRIMARY KEY,
+    Att  NUMBER(5,2),
+    Status VARCHAR2(5)
+);
+
+INSERT ALL
+    INTO Stud VALUES (1, 80.0, NULL)
+    INTO Stud VALUES (2, 70.0, NULL)
+    INTO Stud VALUES (3, 60.0, NULL)
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE sp_CheckAttendance (p_roll IN NUMBER)
+AS
+    v_att NUMBER;
+BEGIN
+    SELECT Att INTO v_att FROM Stud WHERE Roll = p_roll;
+    IF v_att < 75 THEN
+        UPDATE Stud SET Status = 'D' WHERE Roll = p_roll;
+        DBMS_OUTPUT.PUT_LINE('Term NOT granted. Status = D');
+    ELSE
+        UPDATE Stud SET Status = 'ND' WHERE Roll = p_roll;
+        DBMS_OUTPUT.PUT_LINE('Term granted. Status = ND');
+    END IF;
+    COMMIT;
+EXCEPTION
+    WHEN NO_DATA_FOUND THEN
+        DBMS_OUTPUT.PUT_LINE('Roll number not found.');
+END;
+/
+
+EXEC sp_CheckAttendance(1);
+EXEC sp_CheckAttendance(3);
+SELECT * FROM Stud;
+
+
+================================================================
+SET 19 -- PL/SQL: Library Fine
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE Borrower (
+    Rollin     NUMBER(6) PRIMARY KEY,
+    Name       VARCHAR2(50),
+    DateofIssue DATE,
+    NameofBook VARCHAR2(100),
+    Status     CHAR(1) DEFAULT 'I'
+);
+
+CREATE TABLE Fine (
+    Roll_no  NUMBER(6),
+    FineDate DATE,
+    Amt      NUMBER(10,2)
+);
+
+INSERT ALL
+    INTO Borrower VALUES (1,'Ajay',TO_DATE('01-APR-2025','DD-MON-YYYY'),'DBMS','I')
+    INTO Borrower VALUES (2,'Sneha',TO_DATE('20-APR-2025','DD-MON-YYYY'),'OS','I')
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE sp_ReturnBook (p_roll IN NUMBER, p_book IN VARCHAR2)
+AS
+    v_issue_date DATE;
+    v_days       NUMBER;
+    v_fine       NUMBER := 0;
+    v_found      NUMBER;
+BEGIN
+    SELECT COUNT(*) INTO v_found
+    FROM Borrower WHERE Rollin = p_roll AND NameofBook = p_book AND Status = 'I';
+
+    IF v_found = 0 THEN
+        RAISE_APPLICATION_ERROR(-20001, 'Record not found or already returned.');
+    END IF;
+
+    SELECT DateofIssue INTO v_issue_date
+    FROM Borrower WHERE Rollin = p_roll AND NameofBook = p_book;
+
+    v_days := TRUNC(SYSDATE - v_issue_date);
+
+    IF v_days BETWEEN 15 AND 30 THEN
+        v_fine := v_days * 5;
+    ELSIF v_days > 30 THEN
+        v_fine := (30 * 5) + ((v_days - 30) * 50);
+    END IF;
+
+    UPDATE Borrower SET Status = 'R' WHERE Rollin = p_roll AND NameofBook = p_book;
+
+    IF v_fine > 0 THEN
+        INSERT INTO Fine VALUES (p_roll, SYSDATE, v_fine);
+        DBMS_OUTPUT.PUT_LINE('Fine: Rs.' || v_fine);
+    ELSE
+        DBMS_OUTPUT.PUT_LINE('No fine.');
+    END IF;
+    COMMIT;
+EXCEPTION
+    WHEN OTHERS THEN
+        DBMS_OUTPUT.PUT_LINE('Error: ' || SQLERRM);
+        ROLLBACK;
+END;
+/
+
+EXEC sp_ReturnBook(1, 'DBMS');
+SELECT * FROM Borrower;
+SELECT * FROM Fine;
+
+
+================================================================
+SET 20 -- Student, Instructor, Course
+================================================================
+
+CREATE TABLE student (
+    S_ID      NUMBER(6) PRIMARY KEY,
+    name      VARCHAR2(50),
+    dept_name VARCHAR2(30),
+    tot_cred  NUMBER(4)
+);
+
+CREATE TABLE instructor (
+    T_ID      NUMBER(6) PRIMARY KEY,
+    name      VARCHAR2(50),
+    dept_name VARCHAR2(30),
+    salary    NUMBER(10,2)
+);
+
+CREATE TABLE course (
+    course_id NUMBER(6) PRIMARY KEY,
+    title     VARCHAR2(50),
+    dept_name VARCHAR2(30),
+    credits   NUMBER(2)
+);
+
+INSERT ALL
+    INTO student VALUES (1,'Amol','Computer',60)
+    INTO student VALUES (2,'Amit','Computer',58)
+    INTO student VALUES (3,'Riya','Math',62)
+    INTO student VALUES (4,'Priya','Computer',55)
+    INTO student VALUES (5,'Samay','Physics',50)
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO instructor VALUES (101,'Dr. Amol','Computer',45000)
+    INTO instructor VALUES (102,'Dr. Riya','Math',40000)
+    INTO instructor VALUES (103,'Dr. Kunal','Computer',43000)
+    INTO instructor VALUES (104,'Dr. Pooja','Physics',38000)
+    INTO instructor VALUES (105,'Dr. Amit','Computer',50000)
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO course VALUES (1,'DBMS','Computer',4)
+    INTO course VALUES (2,'OS','Computer',3)
+    INTO course VALUES (3,'Calculus','Math',4)
+    INTO course VALUES (4,'Physics I','Physics',3)
+SELECT * FROM DUAL;
+COMMIT;
+
+-- i. AVERAGE SALARY WHERE AVG > 42000
+SELECT dept_name, ROUND(AVG(salary),2) AS avg_salary
+FROM instructor
+GROUP BY dept_name
+HAVING AVG(salary) > 42000;
+
+-- ii. INCREASE COMPUTER DEPT SALARY BY 10%
+UPDATE instructor SET salary = ROUND(salary * 1.10, 2)
+WHERE dept_name = 'Computer';
+COMMIT;
+
+-- iii. NAMES NEITHER AMOL NOR AMIT
+SELECT name FROM instructor
+WHERE UPPER(name) NOT LIKE '%AMOL%' AND UPPER(name) NOT LIKE '%AMIT%';
+
+-- iv. NAMES CONTAINING 'am'
+SELECT name FROM student WHERE LOWER(name) LIKE '%am%';
+
+-- v. COMPUTER STUDENTS WHO TAKE DBMS
+SELECT s.name FROM student s
+WHERE s.dept_name = 'Computer' AND EXISTS (
+    SELECT 1 FROM course c
+    WHERE c.dept_name = s.dept_name AND UPPER(c.title) = 'DBMS'
+);
+
+
+================================================================
+SET 21 -- PL/SQL: Top N Salaries (Explicit Cursor)
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE EMP (
+    EMPNO NUMBER(6) PRIMARY KEY,
+    ENAME VARCHAR2(50),
+    SAL   NUMBER(10,2)
+);
+
+INSERT ALL
+    INTO EMP VALUES (1,'Ajay',60000)
+    INTO EMP VALUES (2,'Sneha',75000)
+    INTO EMP VALUES (3,'Rahul',45000)
+    INTO EMP VALUES (4,'Priya',90000)
+    INTO EMP VALUES (5,'Amit',55000)
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE sp_TopNSalaries (p_n IN NUMBER)
+AS
+    v_rank  NUMBER := 0;
+    v_ename VARCHAR2(50);
+    v_sal   NUMBER;
+    CURSOR cur_sal IS
+        SELECT ENAME, SAL FROM EMP ORDER BY SAL DESC;
+BEGIN
+    DBMS_OUTPUT.PUT_LINE('Top ' || p_n || ' Salaries:');
+    OPEN cur_sal;
+    LOOP
+        FETCH cur_sal INTO v_ename, v_sal;
+        EXIT WHEN cur_sal%NOTFOUND;
+        v_rank := v_rank + 1;
+        EXIT WHEN v_rank > p_n;
+        DBMS_OUTPUT.PUT_LINE(v_rank || '. ' || v_ename || ': ' || v_sal);
+    END LOOP;
+    CLOSE cur_sal;
+END;
+/
+
+EXEC sp_TopNSalaries(3);
+
+
+================================================================
+SET 22 -- PL/SQL: proc_Grade (Student Categorization)
+================================================================
+
+SET SERVEROUTPUT ON;
+
+CREATE TABLE Stud_Marks (
+    Roll        NUMBER(6) PRIMARY KEY,
+    name        VARCHAR2(50),
+    total_marks NUMBER(6)
+);
+
+CREATE TABLE Result (
+    Roll  NUMBER(6) PRIMARY KEY,
+    Name  VARCHAR2(50),
+    Class VARCHAR2(30)
+);
+
+INSERT ALL
+    INTO Stud_Marks VALUES (1,'Ajay',1200)
+    INTO Stud_Marks VALUES (2,'Sneha',950)
+    INTO Stud_Marks VALUES (3,'Rahul',920)
+    INTO Stud_Marks VALUES (4,'Priya',860)
+    INTO Stud_Marks VALUES (5,'Amit',800)
+SELECT * FROM DUAL;
+COMMIT;
+
+CREATE OR REPLACE PROCEDURE proc_Grade
+AS
+    CURSOR cur_stud IS SELECT Roll, name, total_marks FROM Stud_Marks;
+    v_roll  NUMBER;
+    v_name  VARCHAR2(50);
+    v_marks NUMBER;
+    v_class VARCHAR2(30);
+BEGIN
+    DELETE FROM Result;
+    OPEN cur_stud;
+    LOOP
+        FETCH cur_stud INTO v_roll, v_name, v_marks;
+        EXIT WHEN cur_stud%NOTFOUND;
+        IF v_marks >= 990 AND v_marks <= 1500 THEN
+            v_class := 'Distinction';
+        ELSIF v_marks BETWEEN 900 AND 989 THEN
+            v_class := 'First Class';
+        ELSIF v_marks BETWEEN 825 AND 899 THEN
+            v_class := 'Higher Second Class';
+        ELSE
+            v_class := 'Pass / Fail';
+        END IF;
+        INSERT INTO Result VALUES (v_roll, v_name, v_class);
+    END LOOP;
+    CLOSE cur_stud;
+    COMMIT;
+END;
+/
+
+EXEC proc_Grade;
+SELECT * FROM Result;
+
+
+================================================================
+SET 23 -- Classic EMP Subqueries
+================================================================
+
+CREATE TABLE DEPT (
+    DEPTNO NUMBER(2) PRIMARY KEY,
+    DNAME  VARCHAR2(20),
+    LOC    VARCHAR2(20)
+);
+
+CREATE TABLE EMP (
+    EMPNO    NUMBER(4) PRIMARY KEY,
+    ENAME    VARCHAR2(20),
+    JOB      VARCHAR2(15),
+    MGR      NUMBER(4),
+    HIREDATE DATE,
+    SAL      NUMBER(7,2),
+    COMM     NUMBER(7,2),
+    DEPTNO   NUMBER(2),
+    FOREIGN KEY (DEPTNO) REFERENCES DEPT(DEPTNO)
+);
+
+INSERT ALL
+    INTO DEPT VALUES (10,'ACCOUNTING','NEW YORK')
+    INTO DEPT VALUES (20,'RESEARCH','DALLAS')
+    INTO DEPT VALUES (30,'SALES','CHICAGO')
+    INTO DEPT VALUES (40,'OPERATIONS','BOSTON')
+SELECT * FROM DUAL;
+
+INSERT INTO EMP VALUES (7369,'SMITH','CLERK',7902,TO_DATE('17-DEC-1980','DD-MON-YYYY'),800,NULL,20);
+INSERT INTO EMP VALUES (7499,'ALLEN','SALESMAN',7698,TO_DATE('20-FEB-1981','DD-MON-YYYY'),1600,300,30);
+INSERT INTO EMP VALUES (7521,'WARD','SALESMAN',7698,TO_DATE('22-FEB-1981','DD-MON-YYYY'),1250,500,30);
+INSERT INTO EMP VALUES (7566,'JONES','MANAGER',7839,TO_DATE('02-APR-1981','DD-MON-YYYY'),2975,NULL,20);
+INSERT INTO EMP VALUES (7654,'MARTIN','SALESMAN',7698,TO_DATE('28-SEP-1981','DD-MON-YYYY'),1250,1400,30);
+INSERT INTO EMP VALUES (7698,'BLAKE','MANAGER',7839,TO_DATE('01-MAY-1981','DD-MON-YYYY'),2850,NULL,30);
+INSERT INTO EMP VALUES (7782,'CLARK','MANAGER',7839,TO_DATE('09-JUN-1981','DD-MON-YYYY'),2450,NULL,10);
+INSERT INTO EMP VALUES (7839,'KING','PRESIDENT',NULL,TO_DATE('17-NOV-1981','DD-MON-YYYY'),5000,NULL,10);
+INSERT INTO EMP VALUES (7844,'TURNER','SALESMAN',7698,TO_DATE('08-SEP-1981','DD-MON-YYYY'),1500,0,30);
+INSERT INTO EMP VALUES (7900,'JAMES','CLERK',7698,TO_DATE('03-DEC-1981','DD-MON-YYYY'),950,NULL,30);
+COMMIT;
+
+-- Q1: SALARY > ALLEN
+SELECT ENAME, SAL FROM EMP
+WHERE SAL > (SELECT SAL FROM EMP WHERE ENAME = 'ALLEN');
+
+-- Q2: SAME JOB AS MARTIN
+SELECT ENAME, JOB FROM EMP
+WHERE JOB = (SELECT JOB FROM EMP WHERE ENAME = 'MARTIN')
+AND ENAME != 'MARTIN';
+
+-- Q3: NOT IN KING'S DEPARTMENT
+SELECT ENAME, DEPTNO FROM EMP
+WHERE DEPTNO != (SELECT DEPTNO FROM EMP WHERE ENAME = 'KING');
+
+-- Q4: EARN MORE THAN BLAKE
+SELECT ENAME, SAL FROM EMP
+WHERE SAL > (SELECT SAL FROM EMP WHERE ENAME = 'BLAKE');
+
+-- Q5: HIRED AFTER JONES
+SELECT ENAME, HIREDATE FROM EMP
+WHERE HIREDATE > (SELECT HIREDATE FROM EMP WHERE ENAME = 'JONES');
+
+-- Q6: SAME DEPARTMENT AS CLARK
+SELECT ENAME, DEPTNO FROM EMP
+WHERE DEPTNO = (SELECT DEPTNO FROM EMP WHERE ENAME = 'CLARK')
+AND ENAME != 'CLARK';
+
+
+================================================================
+SET 24 -- ANY, ALL Subqueries
+================================================================
+
+-- NOTE: Use DEPT and EMP tables from SET 23
+
+-- Q1: SALARY > ANY IN DEPT 30
+SELECT ENAME, SAL FROM EMP
+WHERE SAL > ANY (SELECT SAL FROM EMP WHERE DEPTNO = 30)
+AND DEPTNO != 30;
+
+-- Q2: SALARY > ALL IN DEPT 20
+SELECT ENAME, SAL FROM EMP
+WHERE SAL > ALL (SELECT SAL FROM EMP WHERE DEPTNO = 20);
+
+-- Q3: EMPLOYEES IN DEPTS WHERE MANAGER EXISTS
+SELECT ENAME, JOB, DEPTNO FROM EMP
+WHERE DEPTNO IN (SELECT DEPTNO FROM EMP WHERE JOB = 'MANAGER');
+
+-- Q4: SALARY > AVG OF OWN DEPARTMENT
+SELECT e.ENAME, e.SAL, e.DEPTNO FROM EMP e
+WHERE e.SAL > (SELECT AVG(e2.SAL) FROM EMP e2 WHERE e2.DEPTNO = e.DEPTNO);
+
+-- Q5: HIGHEST SALARY IN DEPARTMENT
+SELECT e.ENAME, e.SAL, e.DEPTNO FROM EMP e
+WHERE e.SAL = (SELECT MAX(e2.SAL) FROM EMP e2 WHERE e2.DEPTNO = e.DEPTNO);
+
+-- Q6: SAME JOB AS AT LEAST ONE EMPLOYEE IN DEPT 20
+SELECT ENAME, JOB FROM EMP
+WHERE JOB IN (SELECT JOB FROM EMP WHERE DEPTNO = 20)
+AND DEPTNO != 20;
+
+
+================================================================
+SET 25 -- Database Trigger (Audit on Library)
+================================================================
+
+CREATE TABLE Library (
+    Book_Id   NUMBER(6) PRIMARY KEY,
+    Book_Name VARCHAR2(100),
+    Author    VARCHAR2(50),
+    Status    VARCHAR2(20) DEFAULT 'Available'
+);
+
+CREATE TABLE Library_Audit (
+    Audit_Id   NUMBER(6) PRIMARY KEY,
+    Book_Id    NUMBER(6),
+    Book_Name  VARCHAR2(100),
+    Author     VARCHAR2(50),
+    Status     VARCHAR2(20),
+    Action     VARCHAR2(10),
+    Changed_At DATE DEFAULT SYSDATE,
+    Changed_By VARCHAR2(50) DEFAULT USER
+);
+
+CREATE SEQUENCE audit_seq START WITH 1 INCREMENT BY 1;
+
+INSERT ALL
+    INTO Library VALUES (1,'DBMS Fundamentals','Korth','Available')
+    INTO Library VALUES (2,'Operating Systems','Silberschatz','Issued')
+    INTO Library VALUES (3,'Computer Networks','Forouzan','Available')
+SELECT * FROM DUAL;
+COMMIT;
+
+-- BEFORE UPDATE TRIGGER
+CREATE OR REPLACE TRIGGER trg_Library_BeforeUpdate
+BEFORE UPDATE ON Library FOR EACH ROW
+BEGIN
+    INSERT INTO Library_Audit (Audit_Id, Book_Id, Book_Name, Author, Status, Action)
+    VALUES (audit_seq.NEXTVAL, :OLD.Book_Id, :OLD.Book_Name, :OLD.Author, :OLD.Status, 'UPDATE');
+END;
+/
+
+-- BEFORE DELETE TRIGGER
+CREATE OR REPLACE TRIGGER trg_Library_BeforeDelete
+BEFORE DELETE ON Library FOR EACH ROW
+BEGIN
+    INSERT INTO Library_Audit (Audit_Id, Book_Id, Book_Name, Author, Status, Action)
+    VALUES (audit_seq.NEXTVAL, :OLD.Book_Id, :OLD.Book_Name, :OLD.Author, :OLD.Status, 'DELETE');
+END;
+/
+
+-- TEST TRIGGERS
+UPDATE Library SET Status = 'Issued' WHERE Book_Id = 1;
+DELETE FROM Library WHERE Book_Id = 2;
+COMMIT;
+SELECT * FROM Library_Audit;
+
+
+================================================================
+SET 26 -- MongoDB: orderinfo (Aggregation)
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+use college_db
+
+db.orderinfo.insertMany([
+    { cust_id: 123, cust_name: "abc", status: "A", price: 250 },
+    { cust_id: 124, cust_name: "xyz", status: "A", price: 500 },
+    { cust_id: 125, cust_name: "pqr", status: "B", price: 150 },
+    { cust_id: 126, cust_name: "mno", status: "A", price: 750 }
+])
+
+// Q1: AVERAGE PRICE FOR EACH CUSTOMER WITH STATUS 'A'
+db.orderinfo.aggregate([
+    { $match: { status: "A" } },
+    { $group: { _id: "$cust_id", avg_price: { $avg: "$price" } } }
+])
+
+// Q2: PRICE BETWEEN 100 AND 1000
+db.orderinfo.find(
+    { price: { $gte: 100, $lte: 1000 } },
+    { status: 1, cust_name: 1, price: 1 }
+)
+
+// Q3: DISPLAY WITHOUT _id
+db.orderinfo.find({}, { _id: 0 })
+
+// Q4: CREATE INDEX AND EXPLAIN
+db.orderinfo.createIndex({ cust_id: 1 })
+db.orderinfo.find({ cust_id: 123 }).explain("executionStats")
+
+
+================================================================
+SET 27 -- MongoDB: movies (Update)
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+use college_db
+
+db.movies.insertMany([
+    { name: "Movie1", type: "action", budget: 1000000, producer: { name: "producer1", address: "PUNE" } },
+    { name: "Movie2", type: "comedy", budget: 500000,  producer: { name: "producer2", address: "MUMBAI" } },
+    { name: "Movie3", type: "action", budget: 1500000, producer: { name: "producer1", address: "PUNE" } }
+])
+
+// i. BUDGET > 100000
+db.movies.find(
+    { budget: { $gt: 100000 } },
+    { _id: 0, name: 1, budget: 1 }
+)
+
+// ii. PRODUCERS IN PUNE
+db.movies.find(
+    { "producer.address": "PUNE" },
+    { _id: 0, "producer.name": 1 }
+)
+
+// iii. UPDATE 'action' TO 'horror'
+db.movies.updateMany(
+    { type: "action" },
+    { $set: { type: "horror" } }
+)
+
+// iv. ALL DOCUMENTS BY producer1
+db.movies.find({ "producer.name": "producer1" })
+
+
+================================================================
+SET 28 -- MongoDB: Teachers, Department, Students
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+use college_db
+
+// Q1: CREATE COLLECTIONS AND INSERT DOCUMENTS
+db.Teachers.insertMany([
+    { Tname: "Dr. Sharma",   dno: 1, Experience: 10, Salary: 50000, Date_of_Joining: new Date("2014-07-01") },
+    { Tname: "Dr. Patil",    dno: 2, Experience: 7,  Salary: 45000, Date_of_Joining: new Date("2017-01-15") },
+    { Tname: "Dr. Kulkarni", dno: 2, Experience: 5,  Salary: 40000, Date_of_Joining: new Date("2019-06-20") }
+])
+
+db.Department.insertMany([
+    { Dno: 1, Dname: "Computer Engineering" },
+    { Dno: 2, Dname: "Information Technology" }
+])
+
+db.Students.insertMany([
+    { Sname: "Ajay",  Roll_No: 1, Class: "SE" },
+    { Sname: "Sneha", Roll_No: 2, Class: "TE" },
+    { Sname: "xyz",   Roll_No: 3, Class: "FE" }
+])
+
+// Q2: TEACHERS Dno=2 WITH SALARY >= 10000
+db.Teachers.find({ dno: 2, Salary: { $gte: 10000 } })
+
+// Q3: Roll_No=2 OR Sname='xyz'
+db.Students.find({ $or: [ { Roll_No: 2 }, { Sname: "xyz" } ] })
+
+// Q4: UPDATE STUDENT NAME WHERE Roll_No=5
+db.Students.updateOne({ Roll_No: 5 }, { $set: { Sname: "Kiran" } })
+
+// Q5: DELETE CLASS 'FE'
+db.Students.deleteMany({ Class: "FE" })
+
+// Q6: CREATE UNIQUE INDEX
+db.Students.createIndex({ Roll_No: 1 }, { unique: true })
+
+
+================================================================
+SET 29 -- MongoDB: Teacher Aggregation
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+use department_db
+
+// Q1 & Q2: CREATE DATABASE AND INSERT DOCUMENTS
+db.teacher.insertMany([
+    { name: "Dr. Sharma",   department: "CS", experience: 10, salary: 50000 },
+    { name: "Dr. Patil",    department: "IT", experience: 7,  salary: 45000 },
+    { name: "Dr. Kulkarni", department: "CS", experience: 5,  salary: 40000 }
+])
+
+// Q3: DEPARTMENT-WISE AVERAGE SALARY
+db.teacher.aggregate([
+    { $group: { _id: "$department", avg_salary: { $avg: "$salary" } } }
+])
+
+// Q4: NUMBER OF EMPLOYEES PER DEPARTMENT
+db.teacher.aggregate([
+    { $group: { _id: "$department", employee_count: { $sum: 1 } } }
+])
+
+// Q5: DEPARTMENT-WISE MINIMUM SALARY
+db.teacher.aggregate([
+    { $group: { _id: "$department", min_salary: { $min: "$salary" } } }
+])
+
+// Q6: CREATE INDEX, SHOW, DROP INDEX
+db.teacher.createIndex({ department: 1 })
+db.teacher.getIndexes()
+db.teacher.dropIndex("department_1")
+
+
+================================================================
+SET 30 -- MongoDB: product_detail
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+// Q1: CREATE DATABASE
+use product_detail
+
+// Q2: SHOW DATABASES
+show dbs
+
+// Q3: CREATE COLLECTION
+db.createCollection("product")
+
+// Q4: SHOW COLLECTIONS
+show collections
+
+// Q5: INSERT DOCUMENTS
+db.product.insertMany([
+    { item: "pen",    price: 10, quantity: 2  },
+    { item: "book",   price: 50, quantity: 1  },
+    { item: "pen",    price: 10, quantity: 5  },
+    { item: "pencil", price: 5,  quantity: 10 }
+])
+
+// Q6: RETRIEVE ALL DOCUMENTS
+db.product.find().pretty()
+
+// Q7: CREATE INDEX ON item ASCENDING
+db.product.createIndex({ item: 1 })
+
+// Q8: SHOW INDEXES
+db.product.getIndexes()
+
+// Q9: CREATE COMPOUND INDEX (price ASC, quantity DESC)
+db.product.createIndex({ price: 1, quantity: -1 })
+
+// Q10: DROP INDEX ON price
+db.product.dropIndex({ price: 1, quantity: -1 })
+
+
+================================================================
+SET 31 -- MongoDB: orderinfo Operators
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+use college_db
+
+db.orderinfo.insertMany([
+    { cust_id: 123, cust_name: "abc", status: "A", price: 250 },
+    { cust_id: 124, cust_name: "xyz", status: "A", price: 450 }
+])
+
+// i. PRICE BETWEEN 250 AND 450
+db.orderinfo.find(
+    { price: { $gte: 250, $lte: 450 } },
+    { _id: 0, cust_name: 1 }
+)
+
+// ii. INCREMENT price BY 10 FOR cust_id 123 / DECREMENT BY 5 FOR cust_id 124
+db.orderinfo.updateOne({ cust_id: 123 }, { $inc: { price: 10  } })
+db.orderinfo.updateOne({ cust_id: 124 }, { $inc: { price: -5  } })
+
+// iii. REMOVE status FIELD FROM ALL DOCUMENTS
+db.orderinfo.updateMany({}, { $unset: { status: "" } })
+
+// iv. STATUS 'A' OR price 250
+db.orderinfo.find({ $or: [ { status: "A" }, { price: 250 } ] })
+
+
+================================================================
+SET 32 -- Emp, works, Company, Manager
+================================================================
+
+CREATE TABLE Company (
+    c_id  NUMBER(5) PRIMARY KEY,
+    cname VARCHAR2(50),
+    city  VARCHAR2(30)
+);
+
+CREATE TABLE Emp (
+    emp_id NUMBER(5) PRIMARY KEY,
+    ename  VARCHAR2(50),
+    street VARCHAR2(50),
+    city   VARCHAR2(30)
+);
+
+CREATE TABLE works (
+    emp_id NUMBER(5),
+    c_id   NUMBER(5),
+    ename  VARCHAR2(50),
+    cname  VARCHAR2(50),
+    sal    NUMBER(10,2),
+    FOREIGN KEY (emp_id) REFERENCES Emp(emp_id),
+    FOREIGN KEY (c_id)   REFERENCES Company(c_id)
+);
+
+CREATE TABLE Manager (
+    mgr_id  NUMBER(5) PRIMARY KEY,
+    mgrname VARCHAR2(50)
+);
+
+INSERT ALL
+    INTO Company VALUES (1,'ABC','Delhi')
+    INTO Company VALUES (2,'Mbank','Mumbai')
+    INTO Company VALUES (3,'Bosch','Pune')
+    INTO Company VALUES (4,'SBC Company','Chennai')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Emp VALUES (1,'Ajay','MG Road','Pune')
+    INTO Emp VALUES (2,'Rahul','FC Road','Mumbai')
+    INTO Emp VALUES (3,'Sneha','JM Road','Pune')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO works VALUES (1,3,'Ajay','Bosch',55000)
+    INTO works VALUES (2,2,'Rahul','Mbank',25000)
+    INTO works VALUES (3,3,'Sneha','Bosch',48000)
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Manager VALUES (1,'Ajay')
+    INTO Manager VALUES (2,'Rahul')
+SELECT * FROM DUAL;
+COMMIT;
+
+-- i. MOVE ABC TO PUNE
+UPDATE Company SET city = 'Pune' WHERE cname = 'ABC';
+COMMIT;
+
+-- ii. MBANK MANAGERS RAISE (>20000 gets 3%, else 10%)
+UPDATE works
+SET sal = CASE
+    WHEN sal > 20000 THEN ROUND(sal * 1.03, 2)
+    ELSE ROUND(sal * 1.10, 2)
+END
+WHERE cname = 'Mbank'
+AND ename IN (SELECT mgrname FROM Manager);
+COMMIT;
+
+-- iii. EMPLOYEES IN BOSCH, PUNE
+SELECT e.ename, e.city, w.cname
+FROM Emp e
+JOIN works w   ON e.emp_id = w.emp_id
+JOIN Company c ON w.c_id   = c.c_id
+WHERE c.cname = 'Bosch' AND c.city = 'Pune';
+
+-- iv. DELETE SBC COMPANY EMPLOYEES WITH SALARY > 50000
+DELETE FROM works WHERE cname = 'SBC Company' AND sal > 50000;
+COMMIT;
+
+
+================================================================
+SET 33 -- MongoDB: emp1 Full Operations
+================================================================
+-- Run in mongosh on Ubuntu terminal
+
+// Q1: CREATE DATABASE
+use Employee_db
+
+// Q2: CREATE COLLECTION
+db.createCollection("emp1")
+
+// Q3: INSERT DOCUMENTS
+db.emp1.insertMany([
+    { eno: 1, ename: "Ajay",  address: "Pune",    sal: 45000 },
+    { eno: 2, ename: "Sneha", address: "Mumbai",  sal: 52000 },
+    { eno: 3, ename: "Nitin", address: "Nashik",  sal: 38000 },
+    { eno: 4, ename: "Priya", address: "Nagpur",  sal: 60000 }
+])
+
+// Q4: DISPLAY ALL DOCUMENTS
+db.emp1.find().pretty()
+
+// Q5: SALARY GREATER THAN 5000
+db.emp1.find({ sal: { $gt: 5000 } })
+
+// Q6: SALARY LESS THAN 15000
+db.emp1.find({ sal: { $lt: 15000 } })
+
+// Q7: SALARY BETWEEN 10000 AND 20000
+db.emp1.find({ sal: { $gt: 10000, $lt: 20000 } })
+
+// Q8: UPDATE ALL SALARIES BY 10%
+db.emp1.find().forEach(doc => {
+    db.emp1.updateOne({ _id: doc._id }, { $set: { sal: Math.round(doc.sal * 1.10) } })
+})
+
+// Q9: DELETE EMPLOYEES WITH SALARY < 5000
+db.emp1.deleteMany({ sal: { $lt: 5000 } })
+
+// Q10: RENAME COLLECTION
+db.emp1.renameCollection("employee1")
+
+// Q11: DISPLAY EMPLOYEES WHOSE NAME STARTS WITH 'n'
+db.employee1.find({ ename: { $regex: /^n/i } })
+
+// Q12: SORT BY NAME ASCENDING
+db.employee1.find().sort({ ename: 1 })
+
+// Q13: CREATE NEW DATABASE
+use Employee1_db
+
+// Q14: DROP DATABASE
+db.dropDatabase()
+
+// Q15: CREATE COLLECTION USING INSERT METHOD
+use Employee_db
+db.emp1.insertOne({ eno: 10, ename: "Test", address: "Pune", sal: 30000 })
+
+// Q16: DROP COLLECTION
+db.emp1.drop()
+
+
+================================================================
+SET 34 -- First Bank Corporation
+================================================================
+
+CREATE TABLE Employee (
+    employee_name VARCHAR2(50) PRIMARY KEY,
+    street        VARCHAR2(50),
+    city          VARCHAR2(30)
+);
+
+CREATE TABLE Company (
+    company_name VARCHAR2(50) PRIMARY KEY,
+    city         VARCHAR2(30)
+);
+
+CREATE TABLE Works (
+    employee_name VARCHAR2(50),
+    company_name  VARCHAR2(50),
+    salary        NUMBER(10,2),
+    FOREIGN KEY (employee_name) REFERENCES Employee(employee_name),
+    FOREIGN KEY (company_name)  REFERENCES Company(company_name)
+);
+
+CREATE TABLE Manages (
+    employee_name VARCHAR2(50),
+    manager_name  VARCHAR2(50)
+);
+
+INSERT ALL
+    INTO Employee VALUES ('Jones','Main St','Pune')
+    INTO Employee VALUES ('Smith','Lake Rd','Mumbai')
+    INTO Employee VALUES ('Blake','Oak Ave','Pune')
+    INTO Employee VALUES ('Adams','Park Ln','Nashik')
+    INTO Employee VALUES ('Scott','Hill Rd','Pune')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Company VALUES ('First Bank Corporation','Pune')
+    INTO Company VALUES ('Small Bank Corporation','Mumbai')
+    INTO Company VALUES ('ABC Corp','Nashik')
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Works VALUES ('Jones','First Bank Corporation',30000)
+    INTO Works VALUES ('Smith','First Bank Corporation',15000)
+    INTO Works VALUES ('Blake','First Bank Corporation',8000)
+    INTO Works VALUES ('Adams','Small Bank Corporation',45000)
+    INTO Works VALUES ('Scott','ABC Corp',25000)
+SELECT * FROM DUAL;
+
+INSERT ALL
+    INTO Manages VALUES ('Jones','Blake')
+    INTO Manages VALUES ('Smith','Jones')
+    INTO Manages VALUES ('Blake','Adams')
+SELECT * FROM DUAL;
+COMMIT;
+
+-- Q1: EMPLOYEES FOR FIRST BANK CORPORATION
+SELECT employee_name FROM Works
+WHERE company_name = 'First Bank Corporation';
+
+-- Q2: NAMES AND CITIES
+SELECT e.employee_name, e.city
+FROM Employee e JOIN Works w ON e.employee_name = w.employee_name
+WHERE w.company_name = 'First Bank Corporation';
+
+-- Q3: EARN MORE THAN 10000
+SELECT e.employee_name, e.street, e.city, w.salary
+FROM Employee e JOIN Works w ON e.employee_name = w.employee_name
+WHERE w.company_name = 'First Bank Corporation' AND w.salary > 10000;
+
+-- Q4: SAME CITY AS COMPANY
+SELECT e.employee_name, e.city, w.company_name
+FROM Employee e
+JOIN Works w   ON e.employee_name = w.employee_name
+JOIN Company c ON w.company_name  = c.company_name
+WHERE e.city = c.city;
+
+-- Q5: SAME CITY AND STREET AS MANAGER
+SELECT e.employee_name, e.city, e.street
+FROM Employee e
+JOIN Manages m   ON e.employee_name  = m.employee_name
+JOIN Employee mgr ON m.manager_name  = mgr.employee_name
+WHERE e.city = mgr.city AND e.street = mgr.street;
+
+-- Q6: NOT WORKING FOR FIRST BANK
+SELECT employee_name FROM Works
+WHERE company_name != 'First Bank Corporation';
+
+-- Q7: 10% RAISE FOR FIRST BANK EMPLOYEES
+UPDATE Works SET salary = ROUND(salary * 1.10, 2)
+WHERE company_name = 'First Bank Corporation';
+COMMIT;
+
+-- Q8: DELETE SMALL BANK CORPORATION
+DELETE FROM Works WHERE company_name = 'Small Bank Corporation';
+COMMIT;
+
+
+================================================================
+SET 35 -- Advanced Subqueries
+================================================================
+
+-- NOTE: Use Employee, Works, Company, Manages tables from SET 34
+
+-- Q1: EARN MORE THAN EVERY EMPLOYEE OF SMALL BANK CORP
+SELECT employee_name, salary FROM Works
+WHERE salary > ALL (
+    SELECT salary FROM Works WHERE company_name = 'Small Bank Corporation'
+);
+
+-- Q2: COMPANIES IN EVERY CITY OF SMALL BANK CORP
+SELECT DISTINCT c.company_name FROM Company c
+WHERE NOT EXISTS (
+    SELECT city FROM Company WHERE company_name = 'Small Bank Corporation'
+    AND city NOT IN (SELECT city FROM Company WHERE company_name = c.company_name)
+)
+AND c.company_name != 'Small Bank Corporation';
+
+-- Q3: EARN MORE THAN AVG OF THEIR COMPANY
+SELECT w.employee_name, w.salary, w.company_name FROM Works w
+WHERE w.salary > (
+    SELECT AVG(w2.salary) FROM Works w2 WHERE w2.company_name = w.company_name
+);
+
+-- Q4: COMPANY WITH MOST EMPLOYEES
+SELECT company_name, COUNT(*) AS emp_count FROM Works
+GROUP BY company_name
+HAVING COUNT(*) = (SELECT MAX(COUNT(*)) FROM Works GROUP BY company_name);
+
+-- Q5: COMPANY WITH SMALLEST PAYROLL
+SELECT company_name, SUM(salary) AS payroll FROM Works
+GROUP BY company_name
+HAVING SUM(salary) = (SELECT MIN(SUM(salary)) FROM Works GROUP BY company_name);
+
+-- Q6: COMPANIES WITH AVG SALARY > FIRST BANK CORP AVG
+SELECT company_name, ROUND(AVG(salary), 2) AS avg_salary FROM Works
+GROUP BY company_name
+HAVING AVG(salary) > (
+    SELECT AVG(salary) FROM Works WHERE company_name = 'First Bank Corporation'
+)
+AND company_name != 'First Bank Corporation';
+
+-- Q7: UPDATE JONES TO NEWTOWN
+UPDATE Employee SET city = 'Newtown' WHERE employee_name = 'Jones';
+COMMIT;
+
+
+================================================================
+END OF ALL 35 SETS
+================================================================
